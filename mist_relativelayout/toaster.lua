@@ -1,0 +1,184 @@
+-- Test file for layout values
+local testProps = {}
+
+-- Test 1: prop_toaster_01 with sandwich_bread
+RegisterCommand('test1', function()
+    if testProps.base then
+        DeleteEntity(testProps.base)
+        if testProps.child then DeleteEntity(testProps.child) end
+        testProps = {}
+        print("^2Test props deleted")
+        return
+    end
+    
+    local model = GetHashKey("prop_toaster_01")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.base = CreateObject(model, 180.6319, -915.9365, 30.8295, true, true, true)
+    SetEntityHeading(testProps.base, 312.6722)
+    print("^2prop_toaster_01 created at test location")
+end)
+--vec4(-1183.1160, -897.7715, 14.5378, 310.1000)
+RegisterCommand('attach', function()
+    if not testProps.base then
+        print("^1Create base prop first with /test1")
+        return
+    end
+    
+    local model = GetHashKey("sandwich_bread")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.child = CreateObject(model, 0, 0, 0, true, true, true)
+    
+    -- Using the values from console output
+    AttachEntityToEntity(testProps.child, testProps.base, 0, 0.000, 0.050, 0.160, 90.00, 0.000, 0.000, false, false, false, false, 2, true)
+    print("^2sandwich_bread attached to prop_toaster_01")
+end)
+
+RegisterCommand('attach1', function()
+    if not testProps.base then
+        print("^1Create base prop first with /test1")
+        return
+    end
+    
+    local model = GetHashKey("sandwich_bread")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.child1 = CreateObject(model, 0, 0, 0, true, true, true)
+    
+    -- Using the values from console output
+    AttachEntityToEntity(testProps.child1, testProps.base, 0, 0.000, -0.010, 0.070, 90.00, 0.000, 0.000, false, false, false, false, 2, true)
+    print("^2sandwich_bread attached to prop_toaster_01")
+end)
+
+-- Test 2: prop_ff_counter_01 with prop_laptop_01a  
+-- RegisterCommand('test2', function()
+--     if testProps.base2 then
+--         DeleteEntity(testProps.base2)
+--         if testProps.child2 then DeleteEntity(testProps.child2) end
+--         testProps.base2, testProps.child2 = nil, nil
+--         print("^2Test2 props deleted")
+--         return
+--     end
+    
+--     local model = GetHashKey("prop_ff_counter_01")
+--     RequestModel(model)
+--     while not HasModelLoaded(model) do Wait(0) end
+    
+--     testProps.base2 = CreateObject(model, 2495.127, 1597.268, 31.720, true, true, true)
+--     SetEntityHeading(testProps.base2, 11.37)
+--     print("^2prop_ff_counter_01 created at test location")
+-- end)
+
+RegisterCommand('attach2', function()
+    if not testProps.base2 then
+        print("^1Create base prop first with /test2")
+        return
+    end
+    
+    local model = GetHashKey("prop_toaster_01")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.child2 = CreateObject(model, 0, 0, 0, true, true, true)
+    
+    -- Using the corrected values from clipboard (sandwich_bread on prop_ff_counter_01)
+    AttachEntityToEntity(testProps.child2, testProps.base2, 0, -0.7540, -0.2110, 1.0540, 0.00, 0.00, 88.00, false, false, false, false, 2, true)
+    print("^prop_toaster_01 attached to prop_ff_counter_01")
+end)
+
+-- Test 2: prop_table_03b with prop_laptop_01a  
+RegisterCommand('test3', function()
+    if testProps.base3 then
+        DeleteEntity(testProps.base3)
+        if testProps.child3 then DeleteEntity(testProps.child3) end
+        testProps.base3, testProps.child3 = nil, nil 
+        print("^2Test2 props deleted")
+        return
+    end
+    
+    local model = GetHashKey("prop_table_03b")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.base3 = CreateObject(model, 2489.013184, 1600.921753, 32.119789, true, true, true)
+    SetEntityHeading(testProps.base3, 0.0)
+    print("^prop_table_03b created at test location")
+end)
+
+RegisterCommand('attach3', function()
+    if not testProps.base3 then
+        print("^1Create base prop first with /test2")
+        return
+    end
+    
+    local model = GetHashKey("prop_monitor_01a")
+    RequestModel(model)
+    while not HasModelLoaded(model) do Wait(0) end
+    
+    testProps.child3 = CreateObject(model, 0, 0, 0, true, true, true)
+    
+    -- Using the corrected values from clipboard (sandwich_bread on prop_ff_counter_01)
+    AttachEntityToEntity(testProps.child3, testProps.base3, 0, 0.3910, 0.4230, 0.3900, -11.00, 0.00, -51.00, false, false, false, false, 2, true)
+    print("^prop_monitor_01a attached to prop_ff_counter_01")
+end)
+
+-- Clean all test props
+RegisterCommand('cleantest', function()
+    for k, v in pairs(testProps) do
+        if v then DeleteEntity(v) end
+    end
+    testProps = {}
+    print("^2All test props cleaned")
+end)
+
+
+-- -- Generated by Prop Position Editor (multi-prop)
+-- -- Base Prop Model: prop_toaster_01 (Hash: 1697216212)
+-- function AttachPropsToBaseProp(baseProp)
+--     if not baseProp or not DoesEntityExist(baseProp) then return end
+
+--     -- Prop 1: sandwich_bread
+--     local propHash_1 = GetHashKey("sandwich_bread")
+--     RequestModel(propHash_1)
+--     while not HasModelLoaded(propHash_1) do Citizen.Wait(10) end
+--     local coords_1 = GetEntityCoords(baseProp)
+--     local prop_1 = CreateObject(propHash_1, coords_1.x, coords_1.y, coords_1.z, true, true, true)
+--     AttachEntityToEntity(prop_1, baseProp, 0, 0.000, 0.050, 0.160, 90.00, 0.000, 0.000, false, false, true, false, 2, true)
+--     SetModelAsNoLongerNeeded(propHash_1)
+--     FreezeEntityPosition(prop_1, true)
+
+--     -- Prop 2: sandwich_bread
+--     local propHash_2 = GetHashKey("sandwich_bread")
+--     RequestModel(propHash_2)
+--     while not HasModelLoaded(propHash_2) do Citizen.Wait(10) end
+--     local coords_2 = GetEntityCoords(baseProp)
+--     local prop_2 = CreateObject(propHash_2, coords_2.x, coords_2.y, coords_2.z, true, true, true)
+--     AttachEntityToEntity(prop_2, baseProp, 0, 0.000, 0.050, 0.070, 90.00, 0.000, 0.000, false, false, true, false, 2, true)
+--     SetModelAsNoLongerNeeded(propHash_2)
+--     FreezeEntityPosition(prop_2, true)
+
+--     -- Prop 3: sandwich_bread
+--     local propHash_3 = GetHashKey("sandwich_bread")
+--     RequestModel(propHash_3)
+--     while not HasModelLoaded(propHash_3) do Citizen.Wait(10) end
+--     local coords_3 = GetEntityCoords(baseProp)
+--     local prop_3 = CreateObject(propHash_3, coords_3.x, coords_3.y, coords_3.z, true, true, true)
+--     AttachEntityToEntity(prop_3, baseProp, 0, 0.000, -0.010, 0.160, 90.00, 0.000, 0.000, false, false, true, false, 2, true)
+--     SetModelAsNoLongerNeeded(propHash_3)
+--     FreezeEntityPosition(prop_3, true)
+
+--     -- Prop 4: sandwich_bread
+--     local propHash_4 = GetHashKey("sandwich_bread")
+--     RequestModel(propHash_4)
+--     while not HasModelLoaded(propHash_4) do Citizen.Wait(10) end
+--     local coords_4 = GetEntityCoords(baseProp)
+--     local prop_4 = CreateObject(propHash_4, coords_4.x, coords_4.y, coords_4.z, true, true, true)
+--     AttachEntityToEntity(prop_4, baseProp, 0, 0.000, -0.010, 0.070, 90.00, 0.000, 0.000, false, false, true, false, 2, true)
+--     SetModelAsNoLongerNeeded(propHash_4)
+--     FreezeEntityPosition(prop_4, true)
+
+-- end

@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prop Position Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: rgba(10, 12, 18, .86);
+            --panel: rgba(18, 21, 30, .82);
+            --panel-2: rgba(24, 28, 39, .78);
+            --panel-3: rgba(31, 35, 48, .72);
+            --line: rgba(255,255,255,.08);
+            --line-strong: rgba(255,255,255,.14);
+            --text: #f5f7fb;
+            --muted: #8e98aa;
+            --subtle: #687286;
+            --accent: #c5f36b;
+            --accent-soft: rgba(197,243,107,.14);
+            --violet: #9d8cff;
+            --danger: #ff6f7d;
+            --warning: #f4c76f;
+            /* --shadow: 0 24px 80px rgba(0,0,0,.42); */
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: var(--text);
+        }
+
+        body {
+            overflow: hidden;
+            background: transparent;
+            display: none;
+        }
+
+        button, input { font: inherit; }
+        button { border: 0; }
+        button:focus-visible, input:focus-visible {
+            outline: 2px solid rgba(197,243,107,.55);
+            outline-offset: 2px;
+        }
+
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,.12);
+            border-radius: 99px;
+        }
+
+        .shell {
+            position: fixed;
+            top: 28px;
+            right: 28px;
+            width: min(470px, calc(100vw - 40px));
+            max-height: calc(100vh - 56px);
+            display: flex;
+            flex-direction: column;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01)),
+                var(--bg);
+            border: 1px solid var(--line-strong);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(24px) saturate(135%);
+            -webkit-backdrop-filter: blur(24px) saturate(135%);
+            overflow: hidden;
+            transform-origin: top right;
+            animation: shellIn .28s cubic-bezier(.2,.8,.2,1);
+        }
+
+        .shell::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 85% 0%, rgba(157,140,255,.12), transparent 30%),
+                radial-gradient(circle at 0% 100%, rgba(197,243,107,.08), transparent 26%);
+        }
+
+        .shell.minimized {
+            width: min(320px, calc(100vw - 40px));
+            max-height: none;
+        }
+
+        .shell.minimized .main,
+        .shell.minimized .desktop-actions {
+            display: none;
+        }
+
+        .shell.minimized .minimized-bar {
+            display: flex;
+        }
+
+        .topbar {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 16px;
+            border-bottom: 1px solid var(--line);
+            /* background: rgba(0,0,0,.10); */
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            color: #0a0d11;
+            background: linear-gradient(145deg, #ddff93, #a8dc52);
+            box-shadow: 0 7px 24px rgba(197,243,107,.18);
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .title-wrap {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: 3px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent);
+            /* box-shadow: 0 0 0 4px rgba(197,243,107,.08); */
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            width: 31px;
+            height: 31px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            color: var(--muted);
+            background: rgba(255,255,255,.05);
+            border: 1px solid transparent;
+            transition: transform .16s ease, color .16s ease, background .16s ease, border-color .16s ease;
+        }
+
+        .icon-btn:hover {
+            color: var(--text);
+            background: rgba(255,255,255,.08);
+            border-color: var(--line-strong);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.close:hover {
+            color: #fff;
+            background: rgba(255,111,125,.12);
+            border-color: rgba(255,111,125,.24);
+        }
+
+        .main {
+            position: relative;
+            z-index: 1;
+            overflow-y: auto;
+            padding: 11px;
+        }
+
+        .stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .accordion {
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));
+            overflow: hidden;
+            transition: border-color .18s ease, background .18s ease, transform .18s ease;
+        }
+
+        .accordion:hover { border-color: rgba(255,255,255,.12); }
+        .accordion.open {
+            background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.018));
+        }
+
+        .accordion-head {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 13px;
+            color: var(--text);
+            background: transparent;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .head-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid rgba(197,243,107,.08);
+            font-size: 12px;
+            flex: 0 0 28px;
+        }
+
+        .head-copy { flex: 1; min-width: 0; }
+        .head-title {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .01em;
+        }
+        .head-meta {
+            display: block;
+            margin-top: 2px;
+            color: var(--subtle);
+            font-size: 10px;
+        }
+
+        .chevron {
+            color: var(--subtle);
+            transition: transform .18s ease;
+        }
+        .accordion.open .chevron { transform: rotate(180deg); }
+
+        .accordion-body {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows .24s ease;
+        }
+        .accordion.open .accordion-body { grid-template-rows: 1fr; }
+
+        .accordion-inner {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .section-content {
+            padding: 0 13px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .03em;
+            text-transform: uppercase;
+        }
+
+        .select-shell, .input-shell {
+            position: relative;
+        }
+
+        .select-shell::after {
+            content: "⌄";
+            position: absolute;
+            top: 50%;
+            right: 12px;
+            transform: translateY(-53%);
+            color: var(--subtle);
+            pointer-events: none;
+            font-size: 13px;
+        }
+
+        select, .text-input {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 11px;
+            color: var(--text);
+            background: rgba(255,255,255,.045);
+            border: 1px solid var(--line);
+            transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 32px;
+        }
+
+        select:focus, .text-input:focus {
+            border-color: rgba(197,243,107,.35);
+            background: rgba(255,255,255,.06);
+            box-shadow: 0 0 0 3px rgba(197,243,107,.07);
+            outline: none;
+        }
+
+        option {
+            color: #fff;
+            background: #171b24;
+        }
+
+        .inline-field {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 7px;
+        }
+
+        .btn {
+            min-height: 38px;
+            padding: 0 12px;
+            border-radius: 11px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: -.01em;
+            transition: transform .16s ease, filter .16s ease, background .16s ease, box-shadow .16s ease;
+        }
+
+        .btn:active { transform: translateY(1px) scale(.985); }
+        .btn:hover { filter: brightness(1.08); }
+
+        .btn-primary {
+            color: #10140b;
+            background: linear-gradient(135deg, #d9ff8b, #abd965);
+            box-shadow: 0 8px 20px rgba(197,243,107,.10);
+        }
+
+        .btn-soft {
+            background: rgba(255,255,255,.06);
+            border: 1px solid var(--line);
+        }
+
+        .btn-violet {
+            color: #f7f5ff;
+            background: linear-gradient(135deg, rgba(157,140,255,.22), rgba(157,140,255,.10));
+            border: 1px solid rgba(157,140,255,.18);
+        }
+
+        .btn-danger {
+            background: rgba(255,111,125,.10);
+            border: 1px solid rgba(255,111,125,.18);
+            color: #ffb5bd;
+        }
+
+        .btn-warning {
+            background: rgba(244,199,111,.08);
+            border: 1px solid rgba(244,199,111,.14);
+            color: #f6dba3;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+
+        .prop-count {
+            display: inline-flex;
+            min-width: 21px;
+            height: 20px;
+            padding: 0 7px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 99px;
+            color: #10140b;
+            background: var(--accent);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .prop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 146px;
+            overflow-y: auto;
+        }
+
+        .prop-card {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 10px;
+            border-radius: 12px;
+            background: rgba(255,255,255,.032);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform .16s ease, background .16s ease, border-color .16s ease;
+        }
+
+        .prop-card:hover {
+            transform: translateX(2px);
+            background: rgba(255,255,255,.055);
+            border-color: var(--line);
+        }
+
+        .prop-card.selected {
+            background: rgba(197,243,107,.08);
+            border-color: rgba(197,243,107,.23);
+        }
+
+        .prop-index {
+            width: 26px;
+            height: 26px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            background: rgba(255,255,255,.05);
+            font-size: 10px;
+            font-weight: 800;
+            flex: 0 0 26px;
+        }
+
+        .prop-card.selected .prop-index {
+            color: #10140b;
+            background: var(--accent);
+        }
+
+        .prop-copy {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .prop-name {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .prop-sub {
+            display: block;
+            margin-top: 2px;
+            color: var(--subtle);
+            font-size: 9px;
+            font-family: "JetBrains Mono", monospace;
+        }
+
+        .empty {
+            padding: 12px;
+            border-radius: 11px;
+            border: 1px dashed var(--line-strong);
+            color: var(--subtle);
+            text-align: center;
+            font-size: 10px;
+        }
+
+        .axis-row {
+            display: grid;
+            grid-template-columns: 25px 1fr 58px;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .axis-badge {
+            width: 25px;
+            height: 25px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            background: rgba(255,255,255,.045);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .range-wrap { min-width: 0; }
+
+        input[type="range"] {
+            --fill: 50%;
+            width: 100%;
+            height: 18px;
+            appearance: none;
+            -webkit-appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 4px;
+            border-radius: 99px;
+            background:
+                linear-gradient(90deg, var(--accent) 0 var(--fill), rgba(255,255,255,.09) var(--fill) 100%);
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 4px;
+            border-radius: 99px;
+            background: rgba(255,255,255,.09);
+        }
+
+        input[type="range"]::-moz-range-progress {
+            height: 4px;
+            border-radius: 99px;
+            background: var(--accent);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #efffd1;
+            border: 3px solid #9fc356;
+            box-shadow: 0 0 0 5px rgba(197,243,107,.10);
+            transition: transform .14s ease, box-shadow .14s ease;
+        }
+
+        input[type="range"]:hover::-webkit-slider-thumb {
+            transform: scale(1.08);
+            box-shadow: 0 0 0 7px rgba(197,243,107,.12);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #efffd1;
+            border: 3px solid #9fc356;
+        }
+
+        .value-input {
+            width: 58px;
+            height: 31px;
+            padding: 0 8px;
+            text-align: center;
+            border-radius: 9px;
+            color: var(--text);
+            background: rgba(255,255,255,.045);
+            border: 1px solid var(--line);
+            font-family: "JetBrains Mono", monospace;
+            font-size: 10px;
+        }
+
+        .value-input:focus {
+            outline: none;
+            border-color: rgba(197,243,107,.35);
+            box-shadow: 0 0 0 3px rgba(197,243,107,.07);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+
+        .code-wrap {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            background: #0b0e13;
+        }
+
+        .code-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--line);
+            color: var(--subtle);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        pre {
+            margin: 0;
+            max-height: 230px;
+            overflow: auto;
+            padding: 12px;
+            color: #d9dfe9;
+            font: 10px/1.65 "JetBrains Mono", monospace;
+            white-space: pre-wrap;
+        }
+
+        .tok-comment { color: #687488; }
+        .tok-keyword { color: #c6a6ff; }
+        .tok-string { color: #b8e27f; }
+        .tok-number { color: #f4c76f; }
+        .tok-function { color: #8fd5ff; }
+
+        .desktop-actions {
+            position: relative;
+            z-index: 2;
+            padding: 10px 11px 12px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            gap: 7px;
+        }
+
+        .desktop-actions .btn { flex: 1; }
+
+        .minimized-bar {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 11px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .mini-stats {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mini-label {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .mini-btn {
+            height: 31px;
+            padding: 0 10px;
+            border-radius: 10px;
+            color: var(--text);
+            background: rgba(255,255,255,.06);
+            border: 1px solid var(--line);
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 800;
+            transition: transform .16s ease, background .16s ease;
+        }
+
+        .mini-btn:hover { background: rgba(255,255,255,.09); }
+        .mini-btn:active { transform: scale(.97); }
+
+        .notify-stack {
+            position: fixed;
+            top: 26px;
+            right: 28px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            pointer-events: none;
+        }
+
+        .notification {
+            min-width: 230px;
+            max-width: 340px;
+            padding: 11px 13px;
+            border-radius: 12px;
+            background: rgba(14,17,23,.9);
+            border: 1px solid var(--line-strong);
+            /* box-shadow: 0 16px 40px rgba(0,0,0,.35); */
+            color: var(--text);
+            font-size: 10px;
+            font-weight: 700;
+            backdrop-filter: blur(14px);
+            animation: toastIn .22s ease both;
+        }
+
+        .notification.success { border-color: rgba(197,243,107,.25); }
+        .notification.error { border-color: rgba(255,111,125,.25); }
+        .notification.info { border-color: rgba(157,140,255,.22); }
+
+        .base-type-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .btn-toggle {
+            min-height: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            background: rgba(255,255,255,.04);
+            border: 1px solid var(--line);
+            transition: color .16s, background .16s, border-color .16s;
+        }
+
+        .btn-toggle.active {
+            color: #10140b;
+            background: linear-gradient(135deg, #d9ff8b, #abd965);
+            border-color: transparent;
+        }
+
+        .editing-base-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 9px;
+            background: rgba(157,140,255,.12);
+            border: 1px solid rgba(157,140,255,.22);
+            color: var(--violet);
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .movement {
+            color: var(--accent);
+        }
+
+        @keyframes shellIn {
+            from { opacity: 0; transform: translateY(-8px) scale(.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 520px) {
+            .shell { top: 15px; right: 15px; width: calc(100vw - 30px); max-height: calc(100vh - 30px); }
+            .notify-stack { top: 14px; right: 15px; left: 15px; }
+            .notification { min-width: 0; max-width: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell" id="editorContainer">
+        <header class="topbar">
+            <div class="brand-mark">◆</div>
+            <div class="title-wrap">
+                <h1 class="title" id="editorTitle">Prop Position Editor</h1>
+                <div class="status-row">
+                    <span class="status-dot"></span>
+                    <span class="subtitle" id="statusText">LIVE EDITOR</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="minimizeBtn" title="Minimize" aria-label="Minimize">−</button>
+                <button class="icon-btn close" id="closeBtn" title="Close" aria-label="Close">×</button>
+            </div>
+        </header>
+
+        <div class="minimized-bar" id="minimizedBar">
+            <div class="mini-stats">
+                <span class="mini-label" id="miniPropsLabel">PROPS</span>
+                <span class="prop-count" id="miniPropCount">0</span>
+            </div>
+            <button class="mini-btn" id="miniFocusBtn" aria-label="Maximize">↗</button>
+            <button class="mini-btn" id="miniDoorsBtn" aria-label="Toggle doors">D</button>
+        </div>
+
+        <main class="main" id="editorContent">
+            <div class="stack">
+                <section class="accordion open" data-section="base">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon" id="baseHeadIcon">V</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="baseSection">Base</span>
+                            <span class="head-meta" id="baseMeta">MODEL / SPAWN</span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content">
+                                <div class="base-type-toggle">
+                                    <button class="btn-toggle active" id="toggleVehicleMode" type="button">🚛 Vehicle</button>
+                                    <button class="btn-toggle" id="toggleBasePropMode" type="button">📦 Base Prop</button>
+                                </div>
+
+                                <div id="vehicleContent">
+                                    <div style="display:flex;flex-direction:column;gap:10px">
+                                        <span class="field-label"><span id="vehicleModelLabel">Vehicle Model</span></span>
+                                        <div class="select-shell">
+                                            <select id="vehicleSelect">
+                                                <option value="" id="selectVehicleOption">Select vehicle...</option>
+                                            </select>
+                                        </div>
+                                        <div class="inline-field">
+                                            <input id="customVehicleInput" class="text-input" type="text" placeholder="Custom model" autocomplete="off">
+                                            <button class="btn btn-soft" id="useCustomVehicleBtn">Use</button>
+                                        </div>
+                                        <div class="grid-2">
+                                            <button class="btn btn-primary" id="spawnVehicleBtn">Create Vehicle</button>
+                                            <button class="btn btn-danger" id="deleteVehicleBtn">Delete</button>
+                                        </div>
+                                        <button class="btn btn-soft" id="toggleDoorsBtn">Open / Close Doors</button>
+                                    </div>
+                                </div>
+
+                                <div id="basePropContent" style="display:none">
+                                    <div style="display:flex;flex-direction:column;gap:10px">
+                                        <span class="field-label"><span>Base Prop Model</span></span>
+                                        <div class="select-shell">
+                                            <select id="basePropSelect">
+                                                <option value="">Select base prop...</option>
+                                            </select>
+                                        </div>
+                                        <div class="inline-field">
+                                            <input id="customBasePropInput" class="text-input" type="text" placeholder="Custom model" autocomplete="off">
+                                            <button class="btn btn-soft" id="useCustomBasePropBtn">Use</button>
+                                        </div>
+                                        <div class="grid-2">
+                                            <button class="btn btn-primary" id="spawnBasePropBtn">Create Base Prop</button>
+                                            <button class="btn btn-danger" id="deleteBasePropBtn">Delete</button>
+                                        </div>
+                                        <button class="btn btn-violet" id="selectBasePropBtn">✎ Edit Base Prop Position</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="accordion open" data-section="prop">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon">P</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="propSection">Prop</span>
+                            <span class="head-meta"><span id="propsCreatedLabel">Created Props</span> <span class="prop-count" id="propCount">0</span></span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content">
+                                <span class="field-label"><span id="propModelLabel">Prop Model</span></span>
+                                <div class="select-shell">
+                                    <select id="propSelect">
+                                        <option value="" id="selectPropOption">Select prop...</option>
+                                    </select>
+                                </div>
+
+                                <div class="inline-field">
+                                    <input id="customPropInput" class="text-input" type="text" placeholder="Custom model" autocomplete="off">
+                                    <button class="btn btn-soft" id="useCustomPropBtn">Use</button>
+                                </div>
+
+                                <div class="prop-list" id="propsList"></div>
+
+                                <div class="grid-3">
+                                    <button class="btn btn-primary" id="spawnPropBtn">Create Prop</button>
+                                    <button class="btn btn-violet" id="duplicatePropBtn">Duplicate</button>
+                                    <button class="btn btn-danger" id="deletePropBtn">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="accordion open" data-section="position">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon">X</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="positionSection">Position</span>
+                            <span class="head-meta">X / Y / Z OFFSET</span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content" id="positionControls">
+                                <div id="editingBaseBadge" style="display:none" class="editing-base-badge">✎ Editing Base Prop position</div>
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="xPosLabel">X</span>
+                                    <div class="range-wrap"><input type="range" id="posXSlider"></div>
+                                    <input class="value-input" id="posXValue" inputmode="decimal" value="0.00">
+                                </div>
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="yPosLabel">Y</span>
+                                    <div class="range-wrap"><input type="range" id="posYSlider"></div>
+                                    <input class="value-input" id="posYValue" inputmode="decimal" value="0.00">
+                                </div>
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="zPosLabel">Z</span>
+                                    <div class="range-wrap"><input type="range" id="posZSlider"></div>
+                                    <input class="value-input" id="posZValue" inputmode="decimal" value="0.00">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="accordion open" data-section="rotation">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon">R</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="rotationSection">Rotation</span>
+                            <span class="head-meta">X / Y / Z ROTATION</span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content" id="rotationControls">
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="xRotLabel">X</span>
+                                    <div class="range-wrap"><input type="range" id="rotXSlider"></div>
+                                    <input class="value-input" id="rotXValue" inputmode="decimal" value="0.00">
+                                </div>
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="yRotLabel">Y</span>
+                                    <div class="range-wrap"><input type="range" id="rotYSlider"></div>
+                                    <input class="value-input" id="rotYValue" inputmode="decimal" value="0.00">
+                                </div>
+                                <div class="axis-row">
+                                    <span class="axis-badge" id="zRotLabel">Z</span>
+                                    <div class="range-wrap"><input type="range" id="rotZSlider"></div>
+                                    <input class="value-input" id="rotZValue" inputmode="decimal" value="0.00">
+                                </div>
+
+                                <div class="quick-actions">
+                                    <button class="btn btn-soft" id="resetBtn">Reset Position</button>
+                                    <button class="btn btn-violet" id="generateCodeBtn">Generate Code</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="accordion" data-section="code" id="codeSection">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon">&lt;/&gt;</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="codeSectionTitle">Generated Code</span>
+                            <span class="head-meta">LUA OUTPUT</span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content">
+                                <div class="code-wrap">
+                                    <div class="code-head"><span>lua</span><span>generated</span></div>
+                                    <pre><code id="codeOutput"></code></pre>
+                                </div>
+                                <button class="btn btn-primary" id="copyCodeBtn" aria-label="Copy code">⧉</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="accordion" data-section="deleteAll" id="deleteAllSection">
+                    <button class="accordion-head" type="button">
+                        <span class="head-icon">!</span>
+                        <span class="head-copy">
+                            <span class="head-title" id="deleteAllSectionTitle">Delete All</span>
+                            <span class="head-meta">VEHICLE + PROPS</span>
+                        </span>
+                        <span class="chevron">⌄</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="section-content">
+                                <button class="btn btn-warning" id="deleteAllBtn">Delete All</button>
+                            </div>
+                        </div>
+                    </button>
+                </section>
+            </div>
+        </main>
+
+        <footer class="desktop-actions">
+            <button class="btn btn-soft" id="footerFocusBtn">SHIFT</button>
+            <button class="btn btn-danger" id="footerCloseBtn">×</button>
+        </footer>
+    </div>
+
+    <div class="notify-stack" id="notifyStack"></div>
+
+    <script>
+        class PropEditorUI {
+            constructor() {
+                this.isMinimized = false;
+                this.isMovementEnabled = false;
+                this.texts = {};
+                this.sliderConfig = {};
+                this.currentProps = [];
+                this.selectedIndex = null;
+                this.codeRaw = "";
+                this.baseMode = "vehicle"; // "vehicle" | "baseprop"
+                this.editingBaseProp = false;
+
+                this.initializeElements();
+                this.bindEvents();
+                this.bindAccordions();
+                this.setupSliders();
+            }
+
+            initializeElements() {
+                this.container = document.getElementById("editorContainer");
+                this.content = document.getElementById("editorContent");
+                this.codeSection = document.getElementById("codeSection");
+                this.minimizeBtn = document.getElementById("minimizeBtn");
+                this.closeBtn = document.getElementById("closeBtn");
+                this.footerCloseBtn = document.getElementById("footerCloseBtn");
+                this.footerFocusBtn = document.getElementById("footerFocusBtn");
+
+                this.vehicleSelect = document.getElementById("vehicleSelect");
+                this.propSelect = document.getElementById("propSelect");
+                this.propsList = document.getElementById("propsList");
+                this.customVehicleInput = document.getElementById("customVehicleInput");
+                this.customPropInput = document.getElementById("customPropInput");
+                this.useCustomVehicleBtn = document.getElementById("useCustomVehicleBtn");
+                this.useCustomPropBtn = document.getElementById("useCustomPropBtn");
+
+                this.basePropSelect = document.getElementById("basePropSelect");
+                this.customBasePropInput = document.getElementById("customBasePropInput");
+                this.useCustomBasePropBtn = document.getElementById("useCustomBasePropBtn");
+                this.spawnBasePropBtn = document.getElementById("spawnBasePropBtn");
+                this.deleteBasePropBtn = document.getElementById("deleteBasePropBtn");
+                this.selectBasePropBtn = document.getElementById("selectBasePropBtn");
+                this.toggleVehicleMode = document.getElementById("toggleVehicleMode");
+                this.toggleBasePropMode = document.getElementById("toggleBasePropMode");
+                this.vehicleContent = document.getElementById("vehicleContent");
+                this.basePropContent = document.getElementById("basePropContent");
+                this.editingBaseBadge = document.getElementById("editingBaseBadge");
+
+                this.spawnVehicleBtn = document.getElementById("spawnVehicleBtn");
+                this.deleteVehicleBtn = document.getElementById("deleteVehicleBtn");
+                this.spawnPropBtn = document.getElementById("spawnPropBtn");
+                this.deletePropBtn = document.getElementById("deletePropBtn");
+                this.duplicatePropBtn = document.getElementById("duplicatePropBtn");
+                this.resetBtn = document.getElementById("resetBtn");
+                this.generateCodeBtn = document.getElementById("generateCodeBtn");
+                this.deleteAllBtn = document.getElementById("deleteAllBtn");
+                this.toggleDoorsBtn = document.getElementById("toggleDoorsBtn");
+                this.copyCodeBtn = document.getElementById("copyCodeBtn");
+                this.miniFocusBtn = document.getElementById("miniFocusBtn");
+                this.miniDoorsBtn = document.getElementById("miniDoorsBtn");
+                this.miniPropCount = document.getElementById("miniPropCount");
+                this.propCount = document.getElementById("propCount");
+                this.codeOutput = document.getElementById("codeOutput");
+                this.notifyStack = document.getElementById("notifyStack");
+
+                this.posSliders = {
+                    x: document.getElementById("posXSlider"),
+                    y: document.getElementById("posYSlider"),
+                    z: document.getElementById("posZSlider")
+                };
+                this.rotSliders = {
+                    x: document.getElementById("rotXSlider"),
+                    y: document.getElementById("rotYSlider"),
+                    z: document.getElementById("rotZSlider")
+                };
+                this.posValues = {
+                    x: document.getElementById("posXValue"),
+                    y: document.getElementById("posYValue"),
+                    z: document.getElementById("posZValue")
+                };
+                this.rotValues = {
+                    x: document.getElementById("rotXValue"),
+                    y: document.getElementById("rotYValue"),
+                    z: document.getElementById("rotZValue")
+                };
+            }
+
+            bindEvents() {
+                this.minimizeBtn.addEventListener("click", () => this.postMessage("minimizeEditor"));
+                this.closeBtn.addEventListener("click", () => this.postMessage("closeEditor"));
+                this.footerCloseBtn.addEventListener("click", () => this.postMessage("closeEditor"));
+
+                this.footerFocusBtn.addEventListener("click", () => this.toggleMovement());
+                this.miniFocusBtn.addEventListener("click", () => {
+                    if (this.isMinimized) this.postMessage("minimizeEditor");
+                });
+                this.miniDoorsBtn.addEventListener("click", () => this.postMessage("toggleDoors"));
+
+                this.toggleVehicleMode.addEventListener("click", () => this.setBaseMode("vehicle"));
+                this.toggleBasePropMode.addEventListener("click", () => this.setBaseMode("baseprop"));
+
+                this.useCustomVehicleBtn.addEventListener("click", () => this.useCustomVehicle());
+                this.useCustomPropBtn.addEventListener("click", () => this.useCustomProp());
+                this.useCustomBasePropBtn.addEventListener("click", () => this.useCustomBaseProp());
+                this.customVehicleInput.addEventListener("keydown", e => {
+                    if (e.key === "Enter") this.useCustomVehicle();
+                });
+                this.customPropInput.addEventListener("keydown", e => {
+                    if (e.key === "Enter") this.useCustomProp();
+                });
+                this.customBasePropInput.addEventListener("keydown", e => {
+                    if (e.key === "Enter") this.useCustomBaseProp();
+                });
+
+                this.spawnVehicleBtn.addEventListener("click", () => this.spawnVehicle());
+                this.deleteVehicleBtn.addEventListener("click", () => this.postMessage("deleteVehicle"));
+                this.toggleDoorsBtn.addEventListener("click", () => this.postMessage("toggleDoors"));
+                this.spawnBasePropBtn.addEventListener("click", () => this.spawnBaseProp());
+                this.deleteBasePropBtn.addEventListener("click", () => this.postMessage("deleteBaseProp"));
+                this.selectBasePropBtn.addEventListener("click", () => this.toggleEditBaseProp());
+                this.spawnPropBtn.addEventListener("click", () => this.spawnProp());
+                this.deletePropBtn.addEventListener("click", () => this.deleteSelectedProp());
+                this.duplicatePropBtn.addEventListener("click", () => this.duplicateSelectedProp());
+                this.resetBtn.addEventListener("click", () => this.resetPosition());
+                this.generateCodeBtn.addEventListener("click", () => this.generateCode());
+                this.deleteAllBtn.addEventListener("click", () => this.postMessage("deleteAll"));
+                this.copyCodeBtn.addEventListener("click", () => {
+                    if (this.codeRaw) this.postMessage("copyCode", { code: this.codeRaw });
+                });
+
+                this.updatePropSelectionOnKeyboard();
+
+                // document.addEventListener("keydown", e => {
+                //     if (e.key === "Escape") this.postMessage("closeEditor");
+                //     // Lua owns the actual Left Shift bridge while minimized.
+                //     // Avoid sending a second toggle from the browser key event.
+                // });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.postMessage('closeEditor');
+                    }
+                    if (e.key === 'Shift' && e.location === 1 ) {
+                        window.postMessage({ type: 'toggleMovement' }, '*');
+                    }
+                });
+            }
+
+            bindAccordions() {
+                document.querySelectorAll(".accordion-head").forEach(head => {
+                    head.addEventListener("click", () => {
+                        const accordion = head.closest(".accordion");
+                        accordion.classList.toggle("open");
+                    });
+                });
+            }
+
+            setupSliders() {
+                this.bindAxis("position", "x");
+                this.bindAxis("position", "y");
+                this.bindAxis("position", "z");
+                this.bindAxis("rotation", "x");
+                this.bindAxis("rotation", "y");
+                this.bindAxis("rotation", "z");
+            }
+
+            bindAxis(kind, axis) {
+                const sliders = kind === "position" ? this.posSliders : this.rotSliders;
+                const values = kind === "position" ? this.posValues : this.rotValues;
+                const slider = sliders[axis];
+                const input = values[axis];
+
+                slider.addEventListener("input", () => {
+                    this.setAxisVisual(kind, axis, Number(slider.value), true);
+                    this.sendAxisUpdate(kind);
+                });
+
+                input.addEventListener("change", () => {
+                    const range = this.getRange(kind);
+                    const value = this.clamp(Number(input.value), range.min, range.max);
+                    this.setAxisVisual(kind, axis, value, true);
+                    this.sendAxisUpdate(kind);
+                });
+
+                input.addEventListener("keydown", e => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        input.blur();
+                    }
+                });
+            }
+
+            updatePropSelectionOnKeyboard() {
+                // Keyboard accessibility: Enter on a prop card selects it.
+                this.propsList.addEventListener("keydown", e => {
+                    const card = e.target.closest(".prop-card");
+                    if (!card) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        this.selectProp(Number(card.dataset.index));
+                    }
+                });
+            }
+
+            getRange(kind) {
+                const cfg = this.sliderConfig[kind] || {};
+                return {
+                    min: Number(cfg.min ?? (kind === "position" ? -5 : -180)),
+                    max: Number(cfg.max ?? (kind === "position" ? 5 : 180))
+                };
+            }
+
+            getStep(kind) {
+                const cfg = this.sliderConfig[kind] || {};
+                return Number(cfg.step ?? (kind === "position" ? 0.01 : 0.1));
+            }
+
+            clamp(value, min, max) {
+                if (!Number.isFinite(value)) return 0;
+                return Math.min(max, Math.max(min, value));
+            }
+
+            formatNumber(value, kind) {
+                const step = this.getStep(kind);
+                const decimals = step < 1 ? Math.max(2, String(step).split(".")[1]?.length || 0) : 0;
+                return Number(value).toFixed(decimals);
+            }
+
+            setAxisVisual(kind, axis, value, writeInput = true) {
+                const sliders = kind === "position" ? this.posSliders : this.rotSliders;
+                const inputs = kind === "position" ? this.posValues : this.rotValues;
+                const slider = sliders[axis];
+                const input = inputs[axis];
+                const range = this.getRange(kind);
+                const clamped = this.clamp(Number(value), range.min, range.max);
+
+                slider.value = clamped;
+                if (writeInput) input.value = this.formatNumber(clamped, kind);
+
+                const span = range.max - range.min || 1;
+                const pct = ((clamped - range.min) / span) * 100;
+                slider.style.setProperty("--fill", `${pct}%`);
+            }
+
+            sendAxisUpdate(kind) {
+                const source = kind === "position" ? this.posSliders : this.rotSliders;
+                const payload = {
+                    x: Number(source.x.value),
+                    y: Number(source.y.value),
+                    z: Number(source.z.value)
+                };
+                if (this.editingBaseProp) {
+                    this.postMessage(kind === "position" ? "updateBasePropPosition" : "updateBasePropRotation", payload);
+                } else {
+                    this.postMessage(kind === "position" ? "updatePosition" : "updateRotation", payload);
+                }
+            }
+
+            updateSliderRanges() {
+                const position = this.sliderConfig.position || {};
+                const rotation = this.sliderConfig.rotation || {};
+
+                Object.entries(this.posSliders).forEach(([axis, slider]) => {
+                    slider.min = position.min ?? -5;
+                    slider.max = position.max ?? 5;
+                    slider.step = position.step ?? .01;
+                    this.setAxisVisual("position", axis, Number(slider.value || 0), true);
+                });
+
+                Object.entries(this.rotSliders).forEach(([axis, slider]) => {
+                    slider.min = rotation.min ?? -180;
+                    slider.max = rotation.max ?? 180;
+                    slider.step = rotation.step ?? .1;
+                    this.setAxisVisual("rotation", axis, Number(slider.value || 0), true);
+                });
+            }
+
+            updateUITexts() {
+                const t = this.texts || {};
+                const buttons = t.buttons || {};
+                const textButtons = t.buttons_text || {};
+                const labels = t.labels || {};
+                const sections = t.sections || {};
+                const placeholders = t.placeholders || {};
+
+                const setText = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el && value !== undefined) el.textContent = value;
+                };
+
+                setText("editorTitle", t.title);
+                setText("vehicleSection", sections.vehicle);
+                setText("propSection", sections.prop);
+                setText("positionSection", sections.position);
+                setText("rotationSection", sections.rotation);
+                setText("deleteAllSectionTitle", sections.deleteAll);
+                setText("codeSectionTitle", sections.codeGeneration);
+
+                setText("vehicleModelLabel", labels.vehicleModel);
+                setText("propModelLabel", labels.propModel);
+                setText("propsCreatedLabel", labels.propsCreated);
+                setText("xPosLabel", labels.xPos);
+                setText("yPosLabel", labels.yPos);
+                setText("zPosLabel", labels.zPos);
+                setText("xRotLabel", labels.xRot);
+                setText("yRotLabel", labels.yRot);
+                setText("zRotLabel", labels.zRot);
+
+                setText("spawnVehicleBtn", textButtons.createVehicle);
+                setText("deleteVehicleBtn", textButtons.deleteVehicle);
+                setText("toggleDoorsBtn", textButtons.openCloseDoors);
+                setText("spawnPropBtn", textButtons.createProp);
+                setText("deletePropBtn", textButtons.deleteSelectedProp);
+                setText("duplicatePropBtn", textButtons.duplicateProp);
+                setText("resetBtn", textButtons.resetPosition);
+                setText("generateCodeBtn", textButtons.generateCode);
+                setText("deleteAllBtn", textButtons.deleteAll);
+                setText("useCustomVehicleBtn", textButtons.use);
+                setText("useCustomPropBtn", textButtons.use);
+
+                this.minimizeBtn.title = buttons.minimize || "Minimize";
+                this.closeBtn.title = buttons.close || "Close";
+                this.customVehicleInput.placeholder = placeholders.customVehicle || "Custom model";
+                this.customPropInput.placeholder = placeholders.customProp || "Custom model";
+
+                setText("selectVehicleOption", labels.selectVehicle);
+                setText("selectPropOption", labels.selectProp);
+                document.getElementById("codeOutput").textContent = t.codeOutput || "-- Code will be generated here...";
+            }
+
+            setBaseMode(mode) {
+                this.baseMode = mode;
+                const isVehicle = mode === "vehicle";
+                this.toggleVehicleMode.classList.toggle("active", isVehicle);
+                this.toggleBasePropMode.classList.toggle("active", !isVehicle);
+                this.vehicleContent.style.display = isVehicle ? "" : "none";
+                this.basePropContent.style.display = isVehicle ? "none" : "";
+                if (isVehicle && this.editingBaseProp) {
+                    this.editingBaseProp = false;
+                    this.editingBaseBadge.style.display = "none";
+                    this.postMessage("deselectBaseProp");
+                }
+            }
+
+            toggleEditBaseProp() {
+                this.editingBaseProp = !this.editingBaseProp;
+                this.editingBaseBadge.style.display = this.editingBaseProp ? "" : "none";
+                this.selectBasePropBtn.textContent = this.editingBaseProp ? "✔ Done (back to props)" : "✎ Edit Base Prop Position";
+                this.selectBasePropBtn.className = this.editingBaseProp ? "btn btn-primary" : "btn btn-violet";
+                if (this.editingBaseProp) {
+                    this.postMessage("selectBaseProp", {}, resp => {
+                        if (resp?.position) this.updateSliderValues(resp.position, resp.rotation);
+                    });
+                } else {
+                    this.postMessage("deselectBaseProp");
+                    this.updateSliderValues({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+                }
+            }
+
+            useCustomBaseProp() {
+                const model = this.customBasePropInput.value.trim();
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.validPropModel || "Enter a valid prop model!", "error");
+                    return;
+                }
+                this.addCustomOption(this.basePropSelect, model);
+                this.showNotification(
+                    this.formatText(this.texts?.success?.customPropAdded, model, `Custom model "${model}" added!`),
+                    "success"
+                );
+            }
+
+            spawnBaseProp() {
+                const model = this.basePropSelect.value;
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.selectPropFirst || "Select a prop model first!", "error");
+                    return;
+                }
+                this.postMessage("spawnBaseProp", { model });
+            }
+
+            useCustomVehicle() {
+                const model = this.customVehicleInput.value.trim();
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.validVehicleModel || "Enter a valid vehicle model!", "error");
+                    return;
+                }
+
+                this.addCustomOption(this.vehicleSelect, model, "vehicle");
+                this.showNotification(
+                    this.formatText(this.texts?.success?.customVehicleAdded, model, `Custom model "${model}" added!`),
+                    "success"
+                );
+            }
+
+            useCustomProp() {
+                const model = this.customPropInput.value.trim();
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.validPropModel || "Enter a valid prop model!", "error");
+                    return;
+                }
+
+                this.addCustomOption(this.propSelect, model, "prop");
+                this.showNotification(
+                    this.formatText(this.texts?.success?.customPropAdded, model, `Custom model "${model}" added!`),
+                    "success"
+                );
+            }
+
+            addCustomOption(select, model) {
+                [...select.options].filter(o => o.dataset.custom === "true").forEach(o => o.remove());
+                const option = document.createElement("option");
+                option.value = model;
+                option.textContent = `Custom: ${model}`;
+                option.dataset.custom = "true";
+                select.appendChild(option);
+                select.value = model;
+            }
+
+            spawnVehicle() {
+                const model = this.vehicleSelect.value;
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.selectVehicleFirst || "Select a vehicle model first!", "error");
+                    return;
+                }
+                this.postMessage("spawnVehicle", { model });
+            }
+
+            spawnProp() {
+                const model = this.propSelect.value;
+                if (!model) {
+                    this.showNotification(this.texts?.errors?.selectPropFirst || "Select a prop model first!", "error");
+                    return;
+                }
+
+                this.postMessage("spawnProp", { model }, resp => {
+                    if (!resp || !resp.props) return;
+                    this.currentProps = resp.props;
+                    this.selectedIndex = resp.createdIndex ?? this.selectedIndex;
+                    this.updatePropsList();
+                    if (resp.createdIndex != null) this.selectProp(resp.createdIndex);
+                });
+            }
+
+            selectProp(index) {
+                if (!Number.isInteger(Number(index)) || Number(index) < 1) return;
+                this.postMessage("selectProp", { index: Number(index) }, resp => {
+                    if (resp?.ok) {
+                        this.selectedIndex = Number(resp.index);
+                        this.updateSliderValues(resp.position, resp.rotation);
+                        this.updatePropsList();
+                    } else {
+                        this.showNotification(
+                            this.texts?.errors?.failedToSelect || "Failed to select prop",
+                            "error"
+                        );
+                    }
+                });
+            }
+
+            deleteSelectedProp() {
+                if (!this.selectedIndex) {
+                    this.showNotification(this.texts?.errors?.noPropSelected || "No prop selected!", "error");
+                    return;
+                }
+
+                this.postMessage("deleteProp", {}, resp => {
+                    if (!resp?.props) {
+                        this.showNotification(this.texts?.errors?.errorDeleting || "Error deleting prop", "error");
+                        return;
+                    }
+
+                    this.currentProps = resp.props;
+                    this.selectedIndex = resp.selected ?? null;
+                    this.updatePropsList();
+
+                    if (this.selectedIndex) {
+                        this.selectProp(this.selectedIndex);
+                    } else {
+                        this.updateSliderValues({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+                    }
+                });
+            }
+
+            duplicateSelectedProp() {
+                if (!this.selectedIndex) {
+                    this.showNotification(this.texts?.errors?.noPropSelected || "No prop selected!", "error");
+                    return;
+                }
+
+                const prop = this.currentProps.find(p => Number(p.index) === Number(this.selectedIndex));
+                if (!prop?.model) {
+                    this.showNotification(this.texts?.errors?.propNotFound || "Selected prop not found", "error");
+                    return;
+                }
+
+                this.postMessage("spawnProp", { model: prop.model }, resp => {
+                    if (!resp?.props) return;
+                    this.currentProps = resp.props;
+                    this.selectedIndex = resp.createdIndex ?? this.selectedIndex;
+                    this.updatePropsList();
+                    if (resp.createdIndex != null) this.selectProp(resp.createdIndex);
+                });
+            }
+
+            resetPosition() {
+                this.postMessage("resetPosition");
+            }
+
+            generateCode() {
+                this.postMessage("generateCode", {}, resp => {
+                    if (resp?.code) {
+                        this.setCode(resp.code);
+                        this.showNotification(
+                            this.texts?.success?.codeGenerated || "Code generated and copied to clipboard!",
+                            "success"
+                        );
+                    } else {
+                        this.showNotification(
+                            this.texts?.generation?.nothingToGenerate || "Nothing to generate.",
+                            "error"
+                        );
+                    }
+                });
+            }
+
+            updateSliderValues(position = { x: 0, y: 0, z: 0 }, rotation = { x: 0, y: 0, z: 0 }) {
+                ["x", "y", "z"].forEach(axis => {
+                    this.setAxisVisual("position", axis, Number(position[axis] ?? 0), true);
+                    this.setAxisVisual("rotation", axis, Number(rotation[axis] ?? 0), true);
+                });
+            }
+
+            updatePropsList() {
+                this.propsList.innerHTML = "";
+
+                const count = Array.isArray(this.currentProps) ? this.currentProps.length : 0;
+                this.propCount.textContent = String(count);
+                this.miniPropCount.textContent = String(count);
+
+                if (!count) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty";
+                    empty.textContent = this.texts?.labels?.noProps || "No props";
+                    this.propsList.appendChild(empty);
+                    return;
+                }
+
+                this.currentProps.forEach(prop => {
+                    const card = document.createElement("div");
+                    card.className = "prop-card" + (Number(prop.index) === Number(this.selectedIndex) ? " selected" : "");
+                    card.dataset.index = String(prop.index);
+                    card.tabIndex = 0;
+
+                    const index = document.createElement("span");
+                    index.className = "prop-index";
+                    index.textContent = String(prop.index);
+
+                    const copy = document.createElement("span");
+                    copy.className = "prop-copy";
+
+                    const name = document.createElement("span");
+                    name.className = "prop-name";
+                    name.textContent = prop.model || "unknown";
+
+                    const sub = document.createElement("span");
+                    sub.className = "prop-sub";
+                    sub.textContent = `#${prop.index}`;
+
+                    copy.append(name, sub);
+                    card.append(index, copy);
+
+                    card.addEventListener("click", () => this.selectProp(Number(prop.index)));
+                    this.propsList.appendChild(card);
+                });
+            }
+
+            setMinimized(minimized) {
+                this.isMinimized = Boolean(minimized);
+                this.container.classList.toggle("minimized", this.isMinimized);
+                this.minimizeBtn.textContent = this.isMinimized ? "+" : "−";
+                this.minimizeBtn.title = this.isMinimized
+                    ? (this.texts?.buttons?.maximize || "Maximize")
+                    : (this.texts?.buttons?.minimize || "Minimize");
+
+                this.postMessage("setFocus", { hasFocus: true });
+                this.isMovementEnabled = false;
+
+                if (this.isMinimized) {
+                    this.showNotification(
+                        this.texts?.info?.movementToggle || "Press Left Shift to toggle between interface and movement",
+                        "info"
+                    );
+                }
+            }
+
+            toggleMovement() {
+                // if (!this.isMinimized) return;
+                this.isMovementEnabled = !this.isMovementEnabled;
+                if (this.isMovementEnabled) {
+                    this.postMessage('setFocus', { hasFocus: false });
+                    this.showNotification(
+                        this.texts.info ? this.texts.info.movementEnabled : 'Movement mode enabled - press Left Shift again to return to interface',
+                        'info'
+                    );
+                } else {
+                    this.postMessage('setFocus', { hasFocus: true });
+                    this.showNotification(
+                        this.texts.info ? this.texts.info.interfaceEnabled : 'Interface mode enabled',
+                        'info'
+                    );
+                }
+            }
+
+            // toggleMovement() {
+            //     if (!this.isMinimized) return;
+            //     this.isMovementEnabled = !this.isMovementEnabled;
+            //     this.postMessage("setFocus", { hasFocus: !this.isMovementEnabled });
+
+            //     const key = this.isMovementEnabled
+            //         ? "movementEnabled"
+            //         : "interfaceEnabled";
+
+            //     this.showNotification(
+            //         this.texts?.info?.[key] || (this.isMovementEnabled ? "Movement mode enabled" : "Interface mode enabled"),
+            //         "info"
+            //     );
+            // }
+
+            setCode(code) {
+                this.codeRaw = String(code || "");
+                this.codeOutput.innerHTML = this.highlightLua(this.codeRaw);
+                const section = this.codeSection;
+                if (this.codeRaw && !section.classList.contains("open")) {
+                    section.classList.add("open");
+                }
+            }
+
+            highlightLua(code) {
+                const esc = s => String(s)
+                    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+                const tokens = [];
+                let html = esc(code).replace(
+                    /(--[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g,
+                    m => { tokens.push(m); return `\x00${tokens.length - 1}\x01`; }
+                );
+
+                html = html
+                    .replace(/\b(local|function|end|while|do|true|false|nil|return|if|then|not|and|or)\b/g,
+                        '<span class="tok-keyword">$1</span>')
+                    .replace(/\b\d+(?:\.\d+)?\b/g, '<span class="tok-number">$&</span>')
+                    .replace(/\b(CreateObject|GetEntityCoords|AttachEntityToEntity|RequestModel|HasModelLoaded|SetModelAsNoLongerNeeded|FreezeEntityPosition|DoesEntityExist|SetEntityCoordsNoOffset|SetEntityRotation)\b/g,
+                        '<span class="tok-function">$1</span>');
+
+                return html.replace(/\x00(\d+)\x01/g, (_, id) => {
+                    const t = tokens[Number(id)] || "";
+                    return t.startsWith("--")
+                        ? `<span class="tok-comment">${t}</span>`
+                        : `<span class="tok-string">${t}</span>`;
+                });
+            }
+
+            escapeHtml(value) {
+                return String(value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            copyToClipboard(text) {
+                if (navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(String(text)).catch(() => this.fallbackCopy(text));
+                    return;
+                }
+                this.fallbackCopy(text);
+            }
+
+            fallbackCopy(text) {
+                const area = document.createElement("textarea");
+                area.value = String(text);
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.focus();
+                area.select();
+                try { document.execCommand("copy"); } finally { area.remove(); }
+            }
+
+            showNotification(message, type = "info") {
+                if (!message) return;
+                const item = document.createElement("div");
+                item.className = `notification ${type}`;
+                item.textContent = String(message);
+                this.notifyStack.appendChild(item);
+
+                while (this.notifyStack.children.length > 3) {
+                    this.notifyStack.firstElementChild.remove();
+                }
+
+                setTimeout(() => item.remove(), Number(this.texts?.notificationDuration || 3000));
+            }
+
+            formatText(template, value, fallback) {
+                if (!template) return fallback;
+                return String(template).replace("%s", String(value));
+            }
+
+            postMessage(type, data = {}, callback = null) {
+                if (typeof GetParentResourceName === "undefined") {
+                    console.warn("GetParentResourceName not available - running outside FiveM.");
+                    return;
+                }
+
+                fetch(`https://${GetParentResourceName()}/${type}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json; charset=UTF-8" },
+                    body: JSON.stringify(data)
+                })
+                .then(response => response.text())
+                .then(raw => {
+                    if (!callback) return;
+                    if (!raw) return callback(null);
+
+                    try {
+                        callback(JSON.parse(raw));
+                    } catch {
+                        callback(raw);
+                    }
+                })
+                .catch(error => {
+                    console.error(`NUI ${type} error:`, error);
+                    if (callback) callback(null);
+                });
+            }
+
+            handleMessage(data) {
+                if (!data?.type) return;
+
+                switch (data.type) {
+                    case "openEditor":
+                        this.initializeData(data.data || {});
+                        break;
+
+                    case "closeEditor":
+                        document.body.style.display = "none";
+                        this.container.classList.remove("minimized");
+                        break;
+
+                    case "setMinimized":
+                        this.setMinimized(data.data?.minimized);
+                        break;
+
+                    case "basePropSpawned":
+                        this.showNotification(
+                            this.formatText(this.texts?.success?.vehicleCreated, data.data?.model, `Base prop ${data.data?.model || ""} created!`),
+                            "success"
+                        );
+                        break;
+
+                    case "basePropDeleted":
+                        this.currentProps = [];
+                        this.selectedIndex = null;
+                        this.editingBaseProp = false;
+                        this.editingBaseBadge.style.display = "none";
+                        if (this.selectBasePropBtn) {
+                            this.selectBasePropBtn.textContent = "✎ Edit Base Prop Position";
+                            this.selectBasePropBtn.className = "btn btn-violet";
+                        }
+                        this.updatePropsList();
+                        this.updateSliderValues();
+                        this.showNotification(this.texts?.info?.vehicleDeleted || "Base prop deleted!", "info");
+                        break;
+
+                    case "vehicleSpawned":
+                        this.showNotification(
+                            this.formatText(this.texts?.success?.vehicleCreated, data.data?.model, `Vehicle ${data.data?.model || ""} created!`),
+                            "success"
+                        );
+                        break;
+
+                    case "propSelected":
+                        this.selectedIndex = Number(data.data?.index);
+                        this.updateSliderValues(data.data?.position, data.data?.rotation);
+                        this.updatePropsList();
+                        this.showNotification(
+                            this.formatText(this.texts?.success?.propSelected, `${data.data?.model || "prop"}`, `Prop ${data.data?.model || ""} selected`),
+                            "info"
+                        );
+                        break;
+
+                    case "propsUpdated":
+                        this.currentProps = data.data?.props || [];
+                        this.selectedIndex = data.data?.selected ?? null;
+                        this.updatePropsList();
+                        if (this.selectedIndex) this.selectProp(this.selectedIndex);
+                        break;
+
+                    case "propSpawned":
+                        if (data.data?.position && data.data?.rotation) {
+                            this.updateSliderValues(data.data.position, data.data.rotation);
+                        }
+                        this.showNotification(`Prop created: ${data.data?.model || ""}`, "success");
+                        break;
+
+                    case "positionReset":
+                        this.updateSliderValues(data.data?.position, data.data?.rotation);
+                        this.showNotification(
+                            this.texts?.success?.positionReset || "Position reset!",
+                            "info"
+                        );
+                        break;
+
+                    case "vehicleDeleted":
+                        this.currentProps = [];
+                        this.selectedIndex = null;
+                        this.updatePropsList();
+                        this.updateSliderValues();
+                        this.showNotification(
+                            this.texts?.info?.vehicleDeleted || "Vehicle deleted!",
+                            "info"
+                        );
+                        break;
+
+                    case "propDeleted":
+                        this.showNotification(this.texts?.info?.propDeleted || "Prop deleted", "info");
+                        break;
+
+                    case "allDeleted":
+                        this.currentProps = [];
+                        this.selectedIndex = null;
+                        this.updatePropsList();
+                        this.updateSliderValues();
+                        this.showNotification(this.texts?.info?.allDeleted || "Everything deleted!", "info");
+                        break;
+
+                    case "doorsToggled":
+                        this.showNotification(data.data?.message || "Doors toggled", "info");
+                        break;
+
+                    case "toggleMovement":
+                        this.toggleMovement();
+                        break;
+
+                    case "notification":
+                        this.showNotification(data.data?.message, data.data?.type);
+                        break;
+                }
+            }
+
+            initializeData(data) {
+                this.texts = data.texts || {};
+                this.sliderConfig = data.sliders || {};
+
+                this.updateUITexts();
+                this.updateSliderRanges();
+
+                this.vehicleSelect.innerHTML = "";
+                const vehiclePlaceholder = document.createElement("option");
+                vehiclePlaceholder.value = "";
+                vehiclePlaceholder.textContent = this.texts?.labels?.selectVehicle || "Select vehicle...";
+                vehiclePlaceholder.id = "selectVehicleOption";
+                this.vehicleSelect.appendChild(vehiclePlaceholder);
+
+                (data.vehicles || []).forEach(v => {
+                    const option = document.createElement("option");
+                    option.value = v.hash;
+                    option.textContent = v.name;
+                    this.vehicleSelect.appendChild(option);
+                });
+
+                this.propSelect.innerHTML = "";
+                const propPlaceholder = document.createElement("option");
+                propPlaceholder.value = "";
+                propPlaceholder.textContent = this.texts?.labels?.selectProp || "Select prop...";
+                propPlaceholder.id = "selectPropOption";
+                this.propSelect.appendChild(propPlaceholder);
+
+                (data.props || []).forEach(p => {
+                    const option = document.createElement("option");
+                    option.value = p.hash;
+                    option.textContent = p.name;
+                    this.propSelect.appendChild(option);
+                });
+
+                // Populate base prop select with same prop models
+                this.basePropSelect.innerHTML = "";
+                const basePropPlaceholder = document.createElement("option");
+                basePropPlaceholder.value = "";
+                basePropPlaceholder.textContent = "Select base prop...";
+                this.basePropSelect.appendChild(basePropPlaceholder);
+
+                (data.props || []).forEach(p => {
+                    const option = document.createElement("option");
+                    option.value = p.hash;
+                    option.textContent = p.name;
+                    this.basePropSelect.appendChild(option);
+                });
+
+                this.currentProps = data.existingProps || [];
+                this.selectedIndex = data.selectedIndex ?? null;
+                this.updatePropsList();
+
+                this.updateSliderValues(data.position, data.rotation);
+
+                this.isMinimized = Boolean(data.isMinimized);
+                this.container.classList.remove("minimized");
+                if (this.isMinimized) this.container.classList.add("minimized");
+
+                document.body.style.display = "block";
+            }
+        }
+
+        const propEditorUI = new PropEditorUI();
+
+        window.addEventListener("message", event => {
+            if (event?.data) propEditorUI.handleMessage(event.data);
+        });
+    </script>
+</body>
+</html>
